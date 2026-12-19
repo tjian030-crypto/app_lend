@@ -267,6 +267,9 @@
         try {
           records = await PeriodDB.list();
           await loadLogs();
+          // 帳號設定頁的預設值（沒有設定或資料表尚未建立時，維持 28 / 5）
+          var sr = await sb.from("user_settings").select("default_cycle,default_period").eq("user_id", Auth.user.id).maybeSingle();
+          if (sr.data) { DEF_CYCLE = sr.data.default_cycle; DEF_PLEN = sr.data.default_period; }
         } catch (err) {
           PeriodDB.banner(PeriodDB.errorText(err));
         }
