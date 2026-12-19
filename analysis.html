@@ -49,6 +49,7 @@
     .bar-value { text-align: right; font-weight: 700; }
     .trend-text { margin: 14px 0 0; font-size: 0.95rem; }
     .empty { margin: 0; padding: 24px 8px; text-align: center; color: var(--muted); }
+    .confidence { margin: 0; padding: 12px 18px; border-radius: var(--radius-sm); background: var(--lav-soft); color: var(--lav-ink); font-size: 0.9rem; }
 
     @media (min-width: 860px) {
       .stats { grid-template-columns: repeat(3, 1fr); }
@@ -105,6 +106,8 @@
       </div>
     </section>
 
+    <p class="confidence" id="confidence" hidden></p>
+
     <!-- 週期階段月曆 -->
     <section class="card" aria-labelledby="cal-title">
       <div class="cal-head">
@@ -129,15 +132,15 @@
     <!-- 症狀趨勢 -->
     <div class="charts">
       <section class="card" aria-labelledby="symTitle">
-        <h2 id="symTitle">各症狀出現次數</h2>
+        <h2 id="symTitle">各症狀累計出現次數</h2>
         <p class="sub-title" id="symSub"></p>
         <ul class="bars" id="symBars"></ul>
         <p class="empty" id="symEmpty" hidden></p>
       </section>
 
       <section class="card" aria-labelledby="trendTitle">
-        <h2 id="trendTitle">近期症狀數量趨勢</h2>
-        <p class="sub-title">最近 6 次經期各記錄了幾種症狀</p>
+        <h2 id="trendTitle">近期每次經期的症狀種類數</h2>
+        <p class="sub-title">統計範圍：最近 6 次經期。數字是每次勾選了「幾種」症狀，不是症狀出現的次數。</p>
         <ul class="bars" id="trendBars"></ul>
         <p class="trend-text" id="trendText" hidden></p>
         <p class="empty" id="trendEmpty" hidden></p>
@@ -236,6 +239,19 @@
             : "目前只有 2 筆紀錄（1 次週期），預測準確度有限，建議持續記錄。";
       }
 
+      // ===== 預測可信度（與歷史資料量連動）=====
+      (function () {
+        var el = $("confidence");
+        if (!pred) return;
+        var c = cycleLens.length;
+        var text;
+        if (c < 2) text = "可信度：低。目前只依 1 次週期推算，誤差可能較大，建議持續記錄。";
+        else if (c < 5) text = "可信度：中。依 " + c + " 次週期的平均推算，紀錄還不多，誤差可能較大。";
+        else text = "可信度：較高。依最近 " + Math.min(c, RECENT) + " 次週期的平均推算，但排卵與易受孕期仍是估計值，身體感受也因人而異。";
+        el.textContent = text;
+        el.hidden = false;
+      })();
+
       // ===== 預測卡片 =====
       function setStat(valueId, noteId, value, note, empty) {
         var v = $(valueId);
@@ -268,11 +284,11 @@
           var pos = d - kk * pred.cyc;
           var plen = kk === 0 ? pred.lastLen : pred.plen;
           var name, desc;
-          if (pos < plen) { name = "經期"; desc = "月經來潮期間。"; }
-          else if (pos === pred.ovPos) { name = "排卵日"; desc = "預估排卵日，懷孕機率較高。"; }
-          else if (pos >= pred.ovPos - 5 && pos <= pred.ovPos + 1) { name = "易受孕期"; desc = "靠近排卵日，懷孕機率較高。"; }
-          else if (pos < pred.ovPos) { name = "濾泡期"; desc = "經期結束後、易受孕期之前。"; }
-          else { name = "黃體期"; desc = "排卵後至下次月經之前。"; }
+          if (pos < plen) { name = "經期"; desc = "月經來潮期間，可能出現腹痛、疲倦，記得多休息、注意保暖。"; }
+          else if (pos === pred.ovPos) { name = "排卵日"; desc = "預估排卵日，懷孕機率較高。部分人會覺得分泌物變多或下腹輕微悶痛。"; }
+          else if (pos >= pred.ovPos - 5 && pos <= pred.ovPos + 1) { name = "易受孕期"; desc = "靠近排卵日，懷孕機率較高。部分人會覺得分泌物變多。"; }
+          else if (pos < pred.ovPos) { name = "濾泡期"; desc = "經期結束後，通常精神與體力會慢慢恢復。"; }
+          else { name = "黃體期"; desc = "排卵後到下次月經前，部分人會有乳房脹痛、情緒起伏或水腫，感受因人而異。"; }
           setStat("phase", "phaseNote", name,
             "週期第 " + (pos + 1) + " 天。" + desc + (kk >= 1 ? "尚未記錄新的經期，此為依預測推算。" : ""), false);
         } else {
@@ -370,7 +386,7 @@
         .sort(function (a, b) { return b.value - a.value; });
 
       if (symList.length) {
-        $("symSub").textContent = "共 " + n + " 筆經期紀錄，長條滿格代表每次都有出現";
+        $("symSub").textContent = "統計範圍：全部 " + n + " 筆經期紀錄。數字是該症狀在幾次經期出現過，滿格代表每次都有。";
         renderBars($("symBars"), symList, "sym", "次", n);
       } else {
         $("symSub").hidden = true;
