@@ -63,6 +63,11 @@
     .btn-small:hover { background: var(--bg); }
     .btn-small.danger { color: #b4435f; }
     .empty { margin: 0; padding: 24px 8px; text-align: center; color: var(--muted); }
+    .empty-actions { text-align: center; }
+    .empty-actions .btn-ghost { padding: 0 20px; }
+    .edit-status { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--lav-soft); color: var(--lav-ink); font-size: 0.9rem; font-weight: 700; }
+    .hint { margin: 0; font-size: 0.85rem; color: var(--muted); }
+    .hint.is-bad { color: #b4435f; font-weight: 700; }
 
     @media (min-width: 860px) {
       .record-layout { grid-template-columns: 1fr 1.2fr; align-items: start; }
@@ -92,6 +97,7 @@
       <!-- 新增 / 修改表單 -->
       <section class="card" id="formCard" aria-labelledby="formTitle">
         <h2 id="formTitle">新增經期紀錄</h2>
+        <p class="edit-status" id="editStatus" role="status" hidden></p>
         <form class="edit-form" id="recordForm" novalidate>
           <div class="field-row">
             <div class="field">
@@ -103,6 +109,7 @@
               <input type="date" id="endInput" required>
             </div>
           </div>
+          <p class="hint" id="dateHint" role="status" aria-live="polite"></p>
 
           <fieldset class="group">
             <legend>經血量</legend>
@@ -143,10 +150,13 @@
             <label for="searchInput">查詢紀錄</label>
             <input type="search" id="searchInput" placeholder="日期、症狀、情緒或備註">
           </div>
-          <button type="button" class="btn-ghost" id="clearSearch">清除</button>
+          <button type="button" class="btn-ghost" id="clearSearch">清除搜尋</button>
         </div>
         <ul class="records" id="records"></ul>
         <p class="empty" id="empty" hidden></p>
+        <div class="empty-actions" id="emptyActions" hidden>
+          <button type="button" class="btn-ghost" id="showAll">顯示全部紀錄</button>
+        </div>
       </section>
     </div>
   </main>
@@ -236,9 +246,11 @@
         setRadio("flow", "中");
         setRadio("mood", "平穩");
         $("endInput").min = "";
+        updateDateHint();
         $("formTitle").textContent = "新增經期紀錄";
         $("submitBtn").textContent = "新增紀錄";
         $("cancelBtn").hidden = true;
+        $("editStatus").hidden = true;
       }
 
       function startEdit(rec) {
@@ -246,6 +258,7 @@
         $("startInput").value = rec.start;
         $("endInput").value = rec.end;
         syncEndMin();
+        updateDateHint();
         setRadio("flow", rec.flow);
         setRadio("mood", rec.mood);
         Array.prototype.forEach.call(form.querySelectorAll('input[name="symptom"]'), function (i) {
@@ -255,6 +268,8 @@
         $("formTitle").textContent = "修改經期紀錄";
         $("submitBtn").textContent = "儲存修改";
         $("cancelBtn").hidden = false;
+        $("editStatus").hidden = false;
+        $("editStatus").textContent = "正在修改：" + fmt(rec.start) + " – " + fmt(rec.end) + " 的紀錄（尚未儲存）";
         showMsg("", false);
         render();
         $("formCard").scrollIntoView({ block: "start" });
@@ -287,11 +302,13 @@
         if (!list.length) {
           empty.hidden = false;
           empty.textContent = records.length
-            ? "找不到符合的紀錄，請換個關鍵字。"
+            ? "查無符合的紀錄（共 " + records.length + " 筆紀錄中，沒有符合「" + $("searchInput").value.trim() + "」的資料）。"
             : "還沒有紀錄，請先用表單新增第一筆。";
+          $("emptyActions").hidden = !records.length;
           return;
         }
         empty.hidden = true;
+        $("emptyActions").hidden = true;
 
         list.forEach(function (r) {
           var days = Math.round((utc(parse(r.end)) - utc(parse(r.start))) / DAY) + 1;
@@ -334,7 +351,24 @@
 
       // 事件
       $("startInput").max = todayIso;
-      $("startInput").addEventListener("change", syncEndMin);
+      function updateDateHint() {
+        var st = $("startInput").value;
+        var en = $("endInput").value;
+        var el = $("dateHint");
+        if (st && en && en < st) {
+          el.textContent = "結束日期不能早於開始日期，請重新選擇。";
+          el.className = "hint is-bad";
+        } else if (st && en) {
+          var days = Math.round((utc(parse(en)) - utc(parse(st))) / DAY) + 1;
+          el.textContent = "這次經期共 " + days + " 天。";
+          el.className = "hint";
+        } else {
+          el.textContent = "請先選開始日期，結束日期不能早於開始日期。";
+          el.className = "hint";
+        }
+      }
+      $("startInput").addEventListener("change", function () { syncEndMin(); updateDateHint(); });
+      $("endInput").addEventListener("change", updateDateHint);
 
       form.addEventListener("submit", async function (e) {
         e.preventDefault();
@@ -402,6 +436,11 @@
       });
 
       $("searchInput").addEventListener("input", render);
+      $("showAll").addEventListener("click", function () {
+        $("searchInput").value = "";
+        render();
+        $("searchInput").focus();
+      });
       $("clearSearch").addEventListener("click", function () {
         $("searchInput").value = "";
         render();
