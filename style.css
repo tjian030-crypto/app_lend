@@ -527,3 +527,11 @@ input {
 .page.page-sub {
   display: block;
 }
+
+/* ===== 小螢幕微調（導覽列與月曆較好點按） ===== */
+@media (max-width: 420px) {
+  .nav-links { gap: 0; }
+  .nav-links a { font-size: 0.85rem; }
+  .weekdays,
+  .days { gap: 3px; }
+}
