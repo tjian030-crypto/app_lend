@@ -124,7 +124,8 @@ var Auth = (function () {
   self.requireLogin = async function () {
     var ok = await loadSession();
     if (!ok) {
-      location.replace("login.html");
+      var page = location.pathname.split("/").pop() || "index.html";
+      location.replace("login.html?next=" + encodeURIComponent(page));
       return false;
     }
     mountNav();
