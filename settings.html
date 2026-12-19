@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>帳號設定｜月律</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* 本頁專用樣式（不更動 style.css） */
+    [hidden] { display: none !important; }
+    .page-sub .hero { margin-bottom: 16px; }
+    .page-sub > .card + .card { margin-top: 16px; }
+    .hint { margin: 0; font-size: 0.85rem; color: var(--muted); }
+    .form-msg.is-ok { color: #1f5a46; font-weight: 700; }
+    .field-error { margin: 0; font-size: 0.85rem; color: #b4435f; }
+    .live { margin: 0; min-height: 1.3em; font-size: 0.85rem; color: var(--muted); }
+    .live.is-ok { color: #1f5a46; }
+    .live.is-bad { color: #b4435f; }
+    .field input[aria-invalid="true"] { border-color: #e08a9f; }
+    .summary-list .value { overflow-wrap: anywhere; }
+
+    .pw-wrap { position: relative; }
+    .pw-wrap input { padding-right: 76px; }
+    .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 0.9rem; cursor: pointer; }
+    .pw-toggle:hover { background: var(--line); color: var(--ink); }
+
+    .btn-ghost { min-height: 48px; padding: 0 20px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: transparent; cursor: pointer; }
+    .btn-ghost:hover { background: var(--bg); }
+    .btn-row { display: grid; gap: 10px; }
+    @media (min-width: 600px) { .btn-row { grid-template-columns: 1fr 1fr; } }
+
+    .danger-card { border: 1.5px solid #f0c3cf; }
+    .btn-danger { min-height: 48px; border: 0; border-radius: var(--radius-sm); background: #c75b78; color: #fff; font-weight: 700; cursor: pointer; }
+    .btn-danger:hover { background: #b4435f; }
+    .btn-danger:disabled { opacity: 0.4; cursor: not-allowed; }
+    .done-card { text-align: center; }
+  </style>
+</head>
+<body>
+  <nav class="nav" aria-label="主選單">
+    <div class="nav-inner">
+      <a class="nav-brand" href="index.html">月律</a>
+      <ul class="nav-links">
+        <li><a href="index.html">首頁</a></li>
+        <li><a href="record.html">經期紀錄</a></li>
+        <li><a href="statistics.html">週期統計</a></li>
+        <li><a href="analysis.html">週期分析</a></li>
+        <li><a href="login.html" id="navAuth">登入</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="page page-sub" id="mainArea">
+    <header class="hero">
+      <h1>帳號設定</h1>
+    </header>
+
+    <!-- 基本資料 -->
+    <section class="card" aria-labelledby="infoTitle">
+      <h2 id="infoTitle">基本資料</h2>
+      <ul class="summary-list" id="infoList"></ul>
+      <p class="hint" style="margin-top:12px">學號與信箱和學校帳號綁定，無法自行修改。如有錯誤，請聯絡管理者。</p>
+    </section>
+
+    <!-- 偏好設定 -->
+    <section class="card" aria-labelledby="prefTitle">
+      <h2 id="prefTitle">預測設定</h2>
+      <form class="edit-form" id="prefForm" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="cycleInput">預設週期天數（天）</label>
+            <input type="number" id="cycleInput" min="21" max="45" inputmode="numeric" required>
+            <p class="hint">常見 21–35 天</p>
+          </div>
+          <div class="field">
+            <label for="periodInput">預設經期天數（天）</label>
+            <input type="number" id="periodInput" min="2" max="10" inputmode="numeric" required>
+            <p class="hint">常見 3–7 天</p>
+          </div>
+        </div>
+        <p class="hint">這兩個數字只在你的月經紀錄不足（少於 2 次）時用來預測；累積足夠紀錄後，會自動改用你的實際資料計算。</p>
+        <button type="submit" class="btn" id="prefBtn">儲存設定</button>
+        <p class="form-msg" id="prefMsg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- 修改密碼 -->
+    <section class="card" aria-labelledby="pwTitle">
+      <h2 id="pwTitle">修改密碼</h2>
+      <form class="edit-form" id="pwForm" novalidate>
+        <div class="field">
+          <label for="curPw">目前密碼</label>
+          <div class="pw-wrap"><input type="password" id="curPw" autocomplete="current-password" required></div>
+          <p class="field-error" id="curPwErr" data-for="curPw" hidden></p>
+        </div>
+        <div class="field">
+          <label for="newPw">新密碼</label>
+          <div class="pw-wrap"><input type="password" id="newPw" autocomplete="new-password" required></div>
+          <p class="live" id="newPwLive" aria-live="polite">密碼至少需要 8 個字元。</p>
+          <p class="field-error" id="newPwErr" data-for="newPw" hidden></p>
+        </div>
+        <div class="field">
+          <label for="newPw2">確認新密碼</label>
+          <div class="pw-wrap"><input type="password" id="newPw2" autocomplete="new-password" required></div>
+          <p class="live" id="newPw2Live" aria-live="polite"></p>
+          <p class="field-error" id="newPw2Err" data-for="newPw2" hidden></p>
+        </div>
+        <button type="submit" class="btn" id="pwBtn">更新密碼</button>
+        <p class="form-msg" id="pwMsg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- 資料管理 -->
+    <section class="card" aria-labelledby="dataTitle">
+      <h2 id="dataTitle">我的資料</h2>
+      <p class="hint" style="margin-bottom:12px">下載的檔案含有健康資訊，請妥善保管，避免存放在共用裝置。</p>
+      <div class="btn-row">
+        <button type="button" class="btn-ghost" id="csvBtn">下載 CSV（可用 Excel 開啟）</button>
+        <button type="button" class="btn-ghost" id="jsonBtn">下載 JSON（完整備份）</button>
+      </div>
+      <p class="form-msg" id="dataMsg" role="status" aria-live="polite" style="margin-top:10px"></p>
+    </section>
+
+    <!-- 危險操作 -->
+    <section class="card danger-card" aria-labelledby="dangerTitle">
+      <h2 id="dangerTitle">刪除資料</h2>
+
+      <form class="edit-form" id="delRecForm" novalidate>
+        <h3 style="margin:0;font-size:1rem">刪除所有紀錄</h3>
+        <p class="hint">會永久刪除你的所有經期紀錄與每日紀錄，帳號會保留。建議先下載備份。</p>
+        <div class="field">
+          <label for="delRecInput">請輸入「刪除」以確認</label>
+          <input type="text" id="delRecInput" autocomplete="off">
+        </div>
+        <button type="submit" class="btn-danger" id="delRecBtn" disabled>永久刪除所有紀錄</button>
+        <p class="form-msg" id="delRecMsg" role="status" aria-live="polite"></p>
+      </form>
+
+      <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+
+      <form class="edit-form" id="delAccForm" novalidate>
+        <h3 style="margin:0;font-size:1rem">刪除帳號</h3>
+        <p class="hint">會立即永久刪除你的登入資料與全部紀錄，無法復原。</p>
+        <div class="field">
+          <label for="delAccInput">請輸入你的登入信箱以確認</label>
+          <input type="email" id="delAccInput" autocomplete="off">
+        </div>
+        <button type="submit" class="btn-danger" id="delAccBtn" disabled>永久刪除帳號</button>
+        <p class="form-msg" id="delAccMsg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    (async function () {
+      if (!(await Auth.requireLogin())) return;
+
+      function $(id) { return document.getElementById(id); }
+      function h(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+      function setMsg(id, text, kind) {
+        var el = $(id);
+        el.textContent = text;
+        el.className = "form-msg" + (kind === "error" ? " is-error" : kind === "ok" ? " is-ok" : "");
+      }
+      function dateText(s) {
+        if (!s) return "—";
+        var d = new Date(s);
+        return isNaN(d) ? "—" : d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日";
+      }
+      function tableMissing(err) { return err && (err.code === "42P01" || err.code === "PGRST205" || /does not exist|schema cache/i.test(err.message || "")); }
+
+      // ===== 基本資料 =====
+      var p = Auth.profile, u = Auth.user;
+      [
+        ["學號", p.student_id || "—"],
+        ["登入信箱", p.email || u.email],
+        ["帳號類型", p.role === "admin" ? "管理者" : "一般使用者"],
+        ["註冊日期", dateText(u.created_at)],
+        ["上次登入", dateText(u.last_sign_in_at)]
+      ].forEach(function (row) {
+        var li = document.createElement("li");
+        li.appendChild(h("span", "label", row[0]));
+        li.appendChild(h("span", "value", row[1]));
+        $("infoList").appendChild(li);
+      });
+
+      // ===== 預測設定 =====
+      var settingsOk = true;
+      async function loadSettings() {
+        var res = await sb.from("user_settings").select("default_cycle,default_period").eq("user_id", u.id).maybeSingle();
+        if (res.error) {
+          settingsOk = false;
+          $("prefBtn").disabled = true;
+          setMsg("prefMsg", tableMissing(res.error) ? "尚未建立設定資料表，請先在 Supabase 執行 settings_setup.sql。" : PeriodDB.errorText(res.error), "error");
+        }
+        $("cycleInput").value = res.data ? res.data.default_cycle : 28;
+        $("periodInput").value = res.data ? res.data.default_period : 5;
+      }
+      await loadSettings();
+
+      $("prefForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if (!settingsOk) return;
+        var cycle = Number($("cycleInput").value), period = Number($("periodInput").value);
+        if (!(cycle >= 21 && cycle <= 45)) return setMsg("prefMsg", "週期天數請填 21 到 45 之間。", "error");
+        if (!(period >= 2 && period <= 10)) return setMsg("prefMsg", "經期天數請填 2 到 10 之間。", "error");
+
+        $("prefBtn").disabled = true;
+        var res = await sb.from("user_settings").upsert(
+          { user_id: u.id, default_cycle: Math.round(cycle), default_period: Math.round(period) },
+          { onConflict: "user_id" }
+        );
+        $("prefBtn").disabled = false;
+        if (res.error) return setMsg("prefMsg", PeriodDB.errorText(res.error), "error");
+        setMsg("prefMsg", "✓ 已儲存。回到首頁後，預測會使用新的預設值。", "ok");
+      });
+
+      // ===== 修改密碼 =====
+      Array.prototype.forEach.call(document.querySelectorAll(".pw-wrap"), function (wrap) {
+        var input = wrap.querySelector("input");
+        var btn = h("button", "pw-toggle", "顯示");
+        btn.type = "button";
+        btn.setAttribute("aria-label", "顯示密碼");
+        btn.setAttribute("aria-pressed", "false");
+        btn.addEventListener("click", function () {
+          var show = input.type === "password";
+          input.type = show ? "text" : "password";
+          btn.textContent = show ? "隱藏" : "顯示";
+          btn.setAttribute("aria-label", show ? "隱藏密碼" : "顯示密碼");
+          btn.setAttribute("aria-pressed", String(show));
+        });
+        wrap.appendChild(btn);
+      });
+
+      function setErr(id, text) {
+        var el = $(id), input = $(el.getAttribute("data-for"));
+        el.textContent = text || "";
+        el.hidden = !text;
+        if (text) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+      }
+      ["curPw", "newPw", "newPw2"].forEach(function (id) {
+        $(id).addEventListener("input", function () { setErr(id + "Err", ""); });
+      });
+
+      function updateLive() {
+        var pw = $("newPw").value, pw2 = $("newPw2").value, a = $("newPwLive"), b = $("newPw2Live");
+        if (!pw) { a.textContent = "密碼至少需要 8 個字元。"; a.className = "live"; }
+        else if (pw.length < 8) { a.textContent = "已輸入 " + pw.length + " 個字元，還需要 " + (8 - pw.length) + " 個。"; a.className = "live is-bad"; }
+        else { a.textContent = "✓ 已達 8 個字元。"; a.className = "live is-ok"; }
+        if (!pw2) { b.textContent = ""; b.className = "live"; }
+        else if (pw2 === pw) { b.textContent = "✓ 兩次密碼一致。"; b.className = "live is-ok"; }
+        else { b.textContent = "兩次密碼不一致，請再確認。"; b.className = "live is-bad"; }
+      }
+      $("newPw").addEventListener("input", updateLive);
+      $("newPw2").addEventListener("input", updateLive);
+
+      $("pwForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var cur = $("curPw").value, pw = $("newPw").value, pw2 = $("newPw2").value;
+        ["curPwErr", "newPwErr", "newPw2Err"].forEach(function (id) { setErr(id, ""); });
+        setMsg("pwMsg", "", "");
+
+        var errs = [];
+        if (!cur) errs.push(["curPwErr", "請輸入目前的密碼。"]);
+        if (pw.length < 8) errs.push(["newPwErr", "新密碼至少需要 8 個字元。"]);
+        else if (cur && pw === cur) errs.push(["newPwErr", "新密碼不能與目前密碼相同。"]);
+        if (!pw2) errs.push(["newPw2Err", "請再輸入一次新密碼。"]);
+        else if (pw !== pw2) errs.push(["newPw2Err", "兩次輸入的新密碼不一致。"]);
+        if (errs.length) {
+          errs.forEach(function (x) { setErr(x[0], x[1]); });
+          $($(errs[0][0]).getAttribute("data-for")).focus();
+          return;
+        }
+
+        $("pwBtn").disabled = true;
+        // 先用目前密碼重新驗證身分，再更新密碼
+        var chk = await sb.auth.signInWithPassword({ email: u.email, password: cur });
+        if (chk.error) {
+          $("pwBtn").disabled = false;
+          setErr("curPwErr", "目前密碼不正確。");
+          return $("curPw").focus();
+        }
+        var up = await sb.auth.updateUser({ password: pw });
+        $("pwBtn").disabled = false;
+        if (up.error) {
+          var m = up.error.message || "";
+          if (/different from the old/i.test(m)) return setErr("newPwErr", "新密碼不能與目前密碼相同。");
+          if (/weak|password/i.test(m)) return setErr("newPwErr", "密碼強度不足，請換一組更不容易猜到的密碼。");
+          return setMsg("pwMsg", "更新失敗：" + m, "error");
+        }
+        $("pwForm").reset();
+        updateLive();
+        setMsg("pwMsg", "✓ 密碼已更新。其他裝置上的登入會被登出。", "ok");
+        try { await sb.auth.signOut({ scope: "others" }); } catch (err) {}
+      });
+
+      // ===== 匯出 =====
+      function download(name, text, type) {
+        var blob = new Blob([text], { type: type });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      }
+      function csvCell(v) {
+        var s = v == null ? "" : String(v);
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // 避免在 Excel 被當成公式執行
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      function stamp() {
+        var d = new Date();
+        return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+      }
+      async function gather() {
+        var records = await PeriodDB.list();
+        var lr = await sb.from("daily_logs").select("*").eq("user_id", u.id).order("log_date", { ascending: true });
+        if (lr.error && !tableMissing(lr.error)) throw lr.error;
+        var sr = await sb.from("user_settings").select("default_cycle,default_period").eq("user_id", u.id).maybeSingle();
+        return { records: records, logs: lr.error ? [] : lr.data, settings: sr.data || null };
+      }
+
+      $("csvBtn").addEventListener("click", async function () {
+        setMsg("dataMsg", "準備中…", "");
+        try {
+          var d = await gather();
+          var rows = [["類型", "開始日期或日期", "結束日期", "經血量", "症狀", "情緒", "備註"]];
+          d.records.forEach(function (r) { rows.push(["經期紀錄", r.start, r.end, r.flow, r.symptoms.join("、"), r.mood, r.note]); });
+          d.logs.forEach(function (l) { rows.push(["每日紀錄", l.log_date, "", l.flow_level, (l.symptoms || []).join("、"), l.mood, l.note]); });
+          var csv = "\ufeff" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
+          download("月律-我的資料-" + stamp() + ".csv", csv, "text/csv;charset=utf-8");
+          setMsg("dataMsg", "已下載 CSV（共 " + (rows.length - 1) + " 筆）。", "ok");
+        } catch (err) { setMsg("dataMsg", PeriodDB.errorText(err), "error"); }
+      });
+
+      $("jsonBtn").addEventListener("click", async function () {
+        setMsg("dataMsg", "準備中…", "");
+        try {
+          var d = await gather();
+          var out = {
+            匯出時間: new Date().toISOString(),
+            帳號: { 學號: p.student_id, 信箱: p.email || u.email },
+            預測設定: d.settings,
+            經期紀錄: d.records,
+            每日紀錄: d.logs
+          };
+          download("月律-我的資料-" + stamp() + ".json", JSON.stringify(out, null, 2), "application/json");
+          setMsg("dataMsg", "已下載 JSON 備份。", "ok");
+        } catch (err) { setMsg("dataMsg", PeriodDB.errorText(err), "error"); }
+      });
+
+      // ===== 刪除所有紀錄 =====
+      $("delRecInput").addEventListener("input", function () {
+        $("delRecBtn").disabled = $("delRecInput").value.trim() !== "刪除";
+      });
+      $("delRecForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if ($("delRecInput").value.trim() !== "刪除") return;
+        $("delRecBtn").disabled = true;
+        var r1 = await sb.from("period_records").delete().eq("user_id", u.id);
+        if (r1.error) { $("delRecBtn").disabled = false; return setMsg("delRecMsg", PeriodDB.errorText(r1.error), "error"); }
+        var r2 = await sb.from("daily_logs").delete().eq("user_id", u.id);
+        if (r2.error && !tableMissing(r2.error)) { $("delRecBtn").disabled = false; return setMsg("delRecMsg", PeriodDB.errorText(r2.error), "error"); }
+        $("delRecInput").value = "";
+        setMsg("delRecMsg", "已刪除你的所有經期紀錄與每日紀錄。", "ok");
+      });
+
+      // ===== 刪除帳號 =====
+      $("delAccInput").addEventListener("input", function () {
+        $("delAccBtn").disabled = $("delAccInput").value.trim().toLowerCase() !== String(u.email).toLowerCase();
+      });
+      $("delAccForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if ($("delAccInput").value.trim().toLowerCase() !== String(u.email).toLowerCase()) return;
+        $("delAccBtn").disabled = true;
+        var res = await sb.rpc("delete_my_account");
+        if (res.error) {
+          $("delAccBtn").disabled = false;
+          return setMsg("delAccMsg", /does not exist|schema cache/i.test(res.error.message || "")
+            ? "尚未建立刪除帳號功能，請先在 Supabase 執行 settings_setup.sql。"
+            : (res.error.message || "刪除失敗，請稍後再試。"), "error");
+        }
+        try { await sb.auth.signOut(); } catch (err) {}
+        try { localStorage.removeItem("periodTracker.v1"); localStorage.removeItem("periodTracker.records.v1"); } catch (err) {}
+
+        var main = $("mainArea");
+        main.innerHTML = "";
+        var card = h("section", "card done-card");
+        card.appendChild(h("h2", null, "你的帳號與資料已刪除"));
+        card.appendChild(h("p", "hint", "感謝你的使用。"));
+        var link = h("a", "entry-link", "回到登入頁");
+        link.href = "login.html";
+        link.style.justifyContent = "center";
+        card.appendChild(link);
+        main.appendChild(card);
+      });
+    })();
+  </script>
+</body>
+</html>
