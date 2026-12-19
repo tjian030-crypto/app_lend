@@ -83,6 +83,11 @@ var Auth = (function () {
     role.textContent = isAdmin ? "管理者" : "一般使用者";
     menu.appendChild(role);
 
+    var settings = document.createElement("a");
+    settings.href = "settings.html";
+    settings.textContent = "帳號設定";
+    menu.appendChild(settings);
+
     if (isAdmin) {
       var admin = document.createElement("a");
       admin.href = "admin.html";
