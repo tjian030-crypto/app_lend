@@ -52,6 +52,10 @@
     .empty { margin: 0; padding: 24px 8px; text-align: center; color: var(--muted); }
     .disclaimer { margin: 16px 4px 0; font-size: 0.85rem; color: var(--muted); }
 
+    .bar-row[role="button"] { cursor: pointer; }
+    .bar-row:focus-visible { outline: 3px solid var(--lav); outline-offset: 2px; border-radius: 8px; }
+    .chart-detail { margin: 12px 0 0; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--lav-soft); color: var(--lav-ink); font-size: 0.9rem; }
+
     @media (min-width: 860px) {
       .stats { grid-template-columns: repeat(4, 1fr); }
       .charts { grid-template-columns: 1fr 1fr; align-items: start; }
@@ -120,6 +124,7 @@
         <ul class="bars" id="cycleBars"></ul>
         <p class="empty" id="cycleEmpty" hidden>資料不足，至少需要 2 筆紀錄才能畫出週期圖表。</p>
         <p class="chart-legend" id="cycleLegend" hidden><i></i>平均（最多顯示最近 12 次）</p>
+        <p class="chart-detail" id="cycleDetail" aria-live="polite" hidden></p>
       </section>
 
       <section class="card" aria-labelledby="periodChartTitle">
@@ -127,6 +132,7 @@
         <ul class="bars" id="periodBars"></ul>
         <p class="empty" id="periodEmpty" hidden>資料不足，請先新增經期紀錄。</p>
         <p class="chart-legend" id="periodLegend" hidden><i></i>平均（最多顯示最近 12 筆）</p>
+        <p class="chart-detail" id="periodDetail" aria-live="polite" hidden></p>
       </section>
     </div>
 
@@ -204,12 +210,12 @@
         $(id + "Note").textContent = note;
       }
 
-      var NEED2 = "資料不足，至少需要 2 筆紀錄";
+      var NEED2 = "資料不足，還差 " + Math.max(1, 2 - n) + " 筆紀錄";
 
       if (periods.length) {
         setStat("avgPeriod", num(avg(periods)), "天", "依 " + periods.length + " 筆紀錄計算", false);
       } else {
-        setStat("avgPeriod", "—", "", "資料不足，請先新增紀錄", true);
+        setStat("avgPeriod", "—", "", "資料不足，還差 1 筆紀錄", true);
       }
 
       if (cycles.length) {
@@ -218,8 +224,8 @@
         var maxV = Math.max.apply(null, values);
         var basis = "依 " + cycles.length + " 次週期計算";
         setStat("avgCycle", num(avg(cycles)), "天", basis, false);
-        setStat("minCycle", String(minV), "天", "", false);
-        setStat("maxCycle", String(maxV), "天", "", false);
+        setStat("minCycle", String(minV), "天", "全部 " + cycles.length + " 次週期中最短", false);
+        setStat("maxCycle", String(maxV), "天", "全部 " + cycles.length + " 次週期中最長", false);
       } else {
         setStat("avgCycle", "—", "", NEED2, true);
         setStat("minCycle", "—", "", NEED2, true);
@@ -243,7 +249,7 @@
       } else {
         regEl.className = "stat-value is-empty";
         regEl.textContent = "—";
-        $("regularityNote").textContent = "資料不足，至少需要 3 筆紀錄（2 次週期）才能判斷";
+        $("regularityNote").textContent = "資料不足，還差 " + Math.max(1, 3 - n) + " 筆紀錄（需 3 筆、2 次週期）才能判斷";
       }
 
       // 簡單圖表（橫向長條）
@@ -253,17 +259,29 @@
         if (!items.length) {
           $(emptyId).hidden = false;
           $(legendId).hidden = true;
+          $(listId.replace("Bars", "Detail")).hidden = true;
           return;
         }
         $(emptyId).hidden = true;
         $(legendId).hidden = false;
+        var detail = $(listId.replace("Bars", "Detail"));
+        detail.hidden = false;
+        detail.textContent = "點選（或觸碰）任一長條，可查看該次的詳細日期與天數。";
 
         var shown = items.slice(-MAX_BARS);
         var max = Math.max.apply(null, shown.map(function (x) { return x.value; }).concat(average));
 
         shown.forEach(function (x) {
           var li = h("li", "bar-row");
-          li.setAttribute("aria-label", x.full + "，" + x.value + " 天");
+          var info = x.full + "開始的" + (cls === "cycle" ? "週期" : "經期") + "：" + x.value + " 天";
+          li.setAttribute("aria-label", info);
+          li.title = info;
+          li.tabIndex = 0;
+          li.setAttribute("role", "button");
+          li.addEventListener("click", function () { detail.textContent = info; });
+          li.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); detail.textContent = info; }
+          });
           li.appendChild(h("span", "bar-label", x.label));
 
           var track = h("div", "bar-track");
@@ -282,6 +300,8 @@
 
       renderBars("cycleBars", "cycleEmpty", "cycleLegend", cycles, cycles.length ? avg(cycles) : 0, "cycle");
       renderBars("periodBars", "periodEmpty", "periodLegend", periods, periods.length ? avg(periods) : 0, "period");
+      $("cycleEmpty").textContent = "資料不足，還差 " + Math.max(1, 2 - n) + " 筆紀錄才能畫出週期圖表。";
+      $("periodEmpty").textContent = "資料不足，還差 1 筆紀錄才能畫出經期圖表。";
 
       // 說明文字與提示
       $("basis").textContent = n ? "依據 " + n + " 筆經期紀錄計算" : "目前沒有經期紀錄";
