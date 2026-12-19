@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>月律｜經期紀錄與週期分析系統</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    /* 本頁補充樣式（不更動 style.css） */
+    .hint { margin: 0; font-size: 0.85rem; color: var(--muted); }
+    .form-msg.is-ok { color: #1f5a46; font-weight: 700; }
+    .calendar .cal-head h2 { font-size: 1.35rem; }
+    @media (prefers-reduced-motion: no-preference) {
+      .summary.flash { animation: flash 1.4s ease-out; }
+      @keyframes flash { from { background: var(--lav-soft); } to { background: var(--surface); } }
+    }
+  </style>
 </head>
 <body>
   <nav class="nav" aria-label="主選單">
@@ -68,9 +78,9 @@
       </div>
       <div class="days" id="days"></div>
       <ul class="legend">
-        <li><i class="dot dot-period"></i>經期</li>
+        <li><i class="dot dot-period"></i>經期（已記錄）</li>
         <li><i class="dot dot-predict"></i>預測經期</li>
-        <li><i class="dot dot-ovulation"></i>排卵日</li>
+        <li><i class="dot dot-ovulation"></i>排卵日（估計）</li>
         <li><i class="dot dot-today"></i>今天</li>
       </ul>
     </section>
@@ -82,15 +92,18 @@
         <div class="field">
           <label for="lastInput">最近一次月經開始日</label>
           <input type="date" id="lastInput" required>
+          <p class="hint">第一天出血的日期。</p>
         </div>
         <div class="field-row">
           <div class="field">
-            <label for="cycleInput">週期天數</label>
+            <label for="cycleInput">週期天數（天）</label>
             <input type="number" id="cycleInput" min="21" max="45" inputmode="numeric" required>
+            <p class="hint">兩次月經開始日相隔的天數。常見 21–35 天，不確定可先用 28。</p>
           </div>
           <div class="field">
-            <label for="lenInput">經期天數</label>
+            <label for="lenInput">經期天數（天）</label>
             <input type="number" id="lenInput" min="2" max="7" inputmode="numeric" required>
+            <p class="hint">每次月經持續幾天。常見 3–7 天，不確定可先用 5。</p>
           </div>
         </div>
         <button type="submit" class="btn">儲存日期</button>
@@ -276,7 +289,7 @@
       function showMsg(text, isError) {
         var el = $("formMsg");
         el.textContent = text;
-        el.className = "form-msg" + (isError ? " is-error" : "");
+        el.className = "form-msg" + (isError ? " is-error" : text ? " is-ok" : "");
       }
 
       $("editForm").addEventListener("submit", function (e) {
@@ -296,7 +309,11 @@
         viewYear = today.getFullYear();
         viewMonth = today.getMonth();
         renderAll();
-        showMsg("已儲存，月曆與預測已更新。", false);
+        showMsg("✓ 已儲存。預測下次月經日期：" + $("nextDate").textContent + "；上方週期概況與月曆已同步更新。", false);
+        var card = document.querySelector(".summary");
+        card.classList.remove("flash");
+        void card.offsetWidth;
+        card.classList.add("flash");
       });
 
       // 症狀紀錄入口
