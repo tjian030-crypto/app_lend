@@ -140,7 +140,7 @@
 
       <section class="card" aria-labelledby="trendTitle">
         <h2 id="trendTitle">近期每次經期的症狀種類數</h2>
-        <p class="sub-title">統計範圍：最近 6 次經期。數字是每次勾選了「幾種」症狀，不是症狀出現的次數。</p>
+        <p class="sub-title">統計範圍：最近 6 次經期。數字是每次記錄了「幾種」症狀，不是症狀出現的次數；含首頁日曆記錄的每日症狀（只計入經期期間）。</p>
         <ul class="bars" id="trendBars"></ul>
         <p class="trend-text" id="trendText" hidden></p>
         <p class="empty" id="trendEmpty" hidden></p>
@@ -196,6 +196,23 @@
       }
 
       var records = (await load()).sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : 0; });
+
+      // 首頁日曆記錄的「每日症狀」存在 daily_logs；落在某次經期（開始～結束）內的，併入該次經期的症狀
+      try {
+        var lr = await sb.from("daily_logs").select("log_date,symptoms").eq("user_id", Auth.user.id);
+        if (!lr.error && lr.data) {
+          records.forEach(function (r) {
+            var seen = {};
+            r.symptoms.forEach(function (s) { seen[s] = true; });
+            lr.data.forEach(function (l) {
+              if (l.log_date >= r.start && l.log_date <= r.end && Array.isArray(l.symptoms)) {
+                l.symptoms.forEach(function (s) { seen[s] = true; });
+              }
+            });
+            r.symptoms = Object.keys(seen);
+          });
+        }
+      } catch (e) {}
       var n = records.length;
       var now = new Date();
       var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -386,13 +403,13 @@
         .sort(function (a, b) { return b.value - a.value; });
 
       if (symList.length) {
-        $("symSub").textContent = "統計範圍：全部 " + n + " 筆經期紀錄。數字是該症狀在幾次經期出現過，滿格代表每次都有。";
+        $("symSub").textContent = "統計範圍：全部 " + n + " 筆經期紀錄。數字是該症狀在幾次經期出現過，滿格代表每次都有。含首頁日曆記錄的每日症狀（只計入經期期間的日子）。";
         renderBars($("symBars"), symList, "sym", "次", n);
       } else {
         $("symSub").hidden = true;
         $("symEmpty").hidden = false;
         $("symEmpty").textContent = n
-          ? "尚未記錄任何症狀，新增經期紀錄時可勾選身體症狀。"
+          ? "尚未記錄任何症狀。可在首頁日曆點選經期的日子記錄，或到經期紀錄頁勾選。"
           : "資料不足，請先新增經期紀錄。";
       }
 
