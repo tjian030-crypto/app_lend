@@ -13,8 +13,22 @@
     .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 18px; border-radius: 14px; background: var(--bg); }
     .tab { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
     .tab[aria-selected="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: var(--shadow); }
+
+    .form-msg { margin: 0 0 14px; }
+    .form-msg:empty { display: none; }
+    .form-msg.is-ok { color: #1f5a46; font-weight: 700; }
+
     .hint { margin: 0; font-size: 0.85rem; color: var(--muted); }
-    .form-msg.is-ok { color: #1f5a46; }
+    .field-error { margin: 0; font-size: 0.85rem; color: #b4435f; }
+    .live { margin: 0; min-height: 1.3em; font-size: 0.85rem; color: var(--muted); }
+    .live.is-ok { color: #1f5a46; }
+    .live.is-bad { color: #b4435f; }
+    .field input[aria-invalid="true"] { border-color: #e08a9f; }
+
+    .pw-wrap { position: relative; }
+    .pw-wrap input { padding-right: 76px; }
+    .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 0.9rem; cursor: pointer; }
+    .pw-toggle:hover { background: var(--line); color: var(--ink); }
   </style>
 </head>
 <body>
@@ -45,15 +59,22 @@
           <button type="button" class="tab" role="tab" id="tabRegister" aria-selected="false">註冊</button>
         </div>
 
+        <p class="form-msg" id="msg" role="status" aria-live="polite"></p>
+
         <!-- 登入 -->
         <form class="edit-form" id="loginForm" novalidate>
           <div class="field">
             <label for="loginEmail">Email</label>
-            <input type="email" id="loginEmail" autocomplete="username" required>
+            <input type="email" id="loginEmail" autocomplete="username" placeholder="學號@o365.au.edu.tw" required>
+            <p class="hint">學生請使用學校信箱登入，格式為「學號@o365.au.edu.tw」。</p>
+            <p class="field-error" id="loginEmailErr" data-for="loginEmail" hidden></p>
           </div>
           <div class="field">
             <label for="loginPassword">密碼</label>
-            <input type="password" id="loginPassword" autocomplete="current-password" required>
+            <div class="pw-wrap">
+              <input type="password" id="loginPassword" autocomplete="current-password" required>
+            </div>
+            <p class="field-error" id="loginPasswordErr" data-for="loginPassword" hidden></p>
           </div>
           <button type="submit" class="btn" id="loginBtn">登入</button>
         </form>
@@ -62,25 +83,33 @@
         <form class="edit-form" id="registerForm" novalidate hidden>
           <div class="field">
             <label for="regSid">學號</label>
-            <input type="text" id="regSid" autocomplete="off" required>
+            <input type="text" id="regSid" autocomplete="off" placeholder="例如：au1120001" required>
+            <p class="field-error" id="regSidErr" data-for="regSid" hidden></p>
           </div>
           <div class="field">
             <label for="regEmail">學校信箱</label>
             <input type="email" id="regEmail" autocomplete="email" placeholder="學號@o365.au.edu.tw" required>
-            <p class="hint">格式必須是「學號@o365.au.edu.tw」，且與上方學號一致。</p>
+            <p class="hint">例如：au1120001@o365.au.edu.tw。輸入學號後會自動帶入，也可以自行修改。</p>
+            <p class="field-error" id="regEmailErr" data-for="regEmail" hidden></p>
           </div>
           <div class="field">
-            <label for="regPassword">密碼（至少 8 個字元）</label>
-            <input type="password" id="regPassword" autocomplete="new-password" minlength="8" required>
+            <label for="regPassword">密碼</label>
+            <div class="pw-wrap">
+              <input type="password" id="regPassword" autocomplete="new-password" required>
+            </div>
+            <p class="live" id="pwLive" aria-live="polite">密碼至少需要 8 個字元。</p>
+            <p class="field-error" id="regPasswordErr" data-for="regPassword" hidden></p>
           </div>
           <div class="field">
             <label for="regPassword2">確認密碼</label>
-            <input type="password" id="regPassword2" autocomplete="new-password" required>
+            <div class="pw-wrap">
+              <input type="password" id="regPassword2" autocomplete="new-password" required>
+            </div>
+            <p class="live" id="pw2Live" aria-live="polite"></p>
+            <p class="field-error" id="regPassword2Err" data-for="regPassword2" hidden></p>
           </div>
           <button type="submit" class="btn" id="registerBtn">註冊</button>
         </form>
-
-        <p class="form-msg" id="msg" role="status" aria-live="polite"></p>
       </section>
     </div>
   </main>
@@ -89,10 +118,24 @@
   <script src="auth.js"></script>
   <script>
     (async function () {
+      var DOMAIN = "@o365.au.edu.tw";
       var EMAIL_RE = /^[a-z0-9]+@o365\.au\.edu\.tw$/;
       var SID_RE = /^[a-z0-9]+$/;
+      var PAGE_NAMES = {
+        "index.html": "首頁",
+        "record.html": "經期紀錄",
+        "statistics.html": "週期統計",
+        "analysis.html": "週期分析",
+        "admin.html": "管理後台",
+        "admin-records.html": "經期紀錄管理"
+      };
 
       function $(id) { return document.getElementById(id); }
+
+      // 登入後要前往的頁面（只接受本站的 .html 檔名）
+      var nextParam = new URLSearchParams(location.search).get("next") || "";
+      var validNext = /^[a-z0-9\-]+\.html$/i.test(nextParam) && nextParam !== "login.html";
+      var dest = validNext ? nextParam : "index.html";
 
       function showMsg(text, kind) {
         var el = $("msg");
@@ -100,29 +143,121 @@
         el.className = "form-msg" + (kind === "error" ? " is-error" : kind === "ok" ? " is-ok" : "");
       }
 
-      // 已登入就直接進入首頁（email 驗證連結導回本頁時也會走這裡）
+      // 已登入就直接前往目標頁（email 驗證連結導回本頁時也會走這裡）
       var existing = await sb.auth.getSession();
       if (existing.data && existing.data.session) {
-        location.replace("index.html");
+        location.replace(dest);
         return;
       }
 
-      // 切換登入 / 註冊
-      function showMode(mode) {
+      if (validNext) {
+        showMsg("請先登入，登入後會前往「" + (PAGE_NAMES[nextParam] || nextParam) + "」。", "");
+      }
+
+      // ===== 欄位錯誤（顯示在對應欄位下方）=====
+      function setErr(id, text) {
+        var p = $(id);
+        var input = $(p.getAttribute("data-for"));
+        if (text) {
+          p.textContent = text;
+          p.hidden = false;
+          input.setAttribute("aria-invalid", "true");
+          input.setAttribute("aria-describedby", id);
+        } else {
+          p.textContent = "";
+          p.hidden = true;
+          input.removeAttribute("aria-invalid");
+          input.removeAttribute("aria-describedby");
+        }
+      }
+      function clearErrors() {
+        Array.prototype.forEach.call(document.querySelectorAll(".field-error"), function (p) { setErr(p.id, ""); });
+      }
+      // 套用驗證結果：全部顯示，游標移到第一個有問題的欄位
+      function applyErrors(list) {
+        clearErrors();
+        list.forEach(function (x) { setErr(x.id, x.text); });
+        if (list.length) $($(list[0].id).getAttribute("data-for")).focus();
+        return list.length === 0;
+      }
+      Array.prototype.forEach.call(document.querySelectorAll(".field input"), function (input) {
+        input.addEventListener("input", function () {
+          var err = $(input.id + "Err");
+          if (err) setErr(err.id, "");
+        });
+      });
+
+      // ===== 顯示／隱藏密碼 =====
+      Array.prototype.forEach.call(document.querySelectorAll(".pw-wrap"), function (wrap) {
+        var input = wrap.querySelector("input");
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pw-toggle";
+        btn.textContent = "顯示";
+        btn.setAttribute("aria-label", "顯示密碼");
+        btn.setAttribute("aria-pressed", "false");
+        btn.addEventListener("click", function () {
+          var show = input.type === "password";
+          input.type = show ? "text" : "password";
+          btn.textContent = show ? "隱藏" : "顯示";
+          btn.setAttribute("aria-label", show ? "隱藏密碼" : "顯示密碼");
+          btn.setAttribute("aria-pressed", String(show));
+        });
+        wrap.appendChild(btn);
+      });
+
+      // ===== 登入 / 註冊切換（切換後游標移到第一個欄位）=====
+      function showMode(mode, moveFocus) {
         var isLogin = mode === "login";
         $("loginForm").hidden = !isLogin;
         $("registerForm").hidden = isLogin;
         $("tabLogin").setAttribute("aria-selected", String(isLogin));
         $("tabRegister").setAttribute("aria-selected", String(!isLogin));
         showMsg("", "");
+        clearErrors();
+        if (moveFocus) (isLogin ? $("loginEmail") : $("regSid")).focus();
       }
-      $("tabLogin").addEventListener("click", function () { showMode("login"); });
-      $("tabRegister").addEventListener("click", function () { showMode("register"); });
-      if (location.hash === "#register") showMode("register");
+      $("tabLogin").addEventListener("click", function () { showMode("login", true); });
+      $("tabRegister").addEventListener("click", function () { showMode("register", true); });
+      if (location.hash === "#register") showMode("register", false);
+
+      // ===== 註冊：學號自動帶入信箱 =====
+      var emailAuto = true; // 使用者自己改過信箱後，就不再自動覆蓋
+      $("regSid").addEventListener("input", function () {
+        var sid = this.value.trim().toLowerCase();
+        if (emailAuto) {
+          $("regEmail").value = sid ? sid + DOMAIN : "";
+          setErr("regEmailErr", "");
+        }
+      });
+      $("regEmail").addEventListener("input", function () {
+        emailAuto = this.value.trim() === "";
+      });
+      $("regEmail").addEventListener("focus", function () {
+        var sid = $("regSid").value.trim().toLowerCase();
+        if (this.value === "" && sid) { this.value = sid + DOMAIN; emailAuto = true; }
+      });
+
+      // ===== 註冊：密碼即時提示 =====
+      function updatePwLive() {
+        var pw = $("regPassword").value;
+        var pw2 = $("regPassword2").value;
+        var a = $("pwLive");
+        if (!pw) { a.textContent = "密碼至少需要 8 個字元。"; a.className = "live"; }
+        else if (pw.length < 8) { a.textContent = "已輸入 " + pw.length + " 個字元，還需要 " + (8 - pw.length) + " 個。"; a.className = "live is-bad"; }
+        else { a.textContent = "✓ 已達 8 個字元。"; a.className = "live is-ok"; }
+
+        var b = $("pw2Live");
+        if (!pw2) { b.textContent = ""; b.className = "live"; }
+        else if (pw2 === pw) { b.textContent = "✓ 兩次密碼一致。"; b.className = "live is-ok"; }
+        else { b.textContent = "兩次密碼不一致，請再確認。"; b.className = "live is-bad"; }
+      }
+      $("regPassword").addEventListener("input", updatePwLive);
+      $("regPassword2").addEventListener("input", updatePwLive);
 
       function authError(err) {
         var m = (err && err.message) || "";
-        if (/invalid login credentials/i.test(m)) return "信箱或密碼錯誤。";
+        if (/invalid login credentials/i.test(m)) return "信箱或密碼錯誤，請再確認一次。";
         if (/email not confirmed/i.test(m)) return "請先到學校信箱點擊驗證連結後再登入。";
         if (/already registered|already been registered/i.test(m)) return "這個信箱已經註冊過，請直接登入。";
         if (/database error/i.test(m)) return "註冊失敗：請確認學號與學校信箱一致，且尚未註冊過。";
@@ -132,22 +267,28 @@
         return "操作失敗：" + m;
       }
 
-      // 登入
+      // ===== 登入 =====
       $("loginForm").addEventListener("submit", async function (e) {
         e.preventDefault();
         var email = $("loginEmail").value.trim().toLowerCase();
         var password = $("loginPassword").value;
-        if (!email || !password) return showMsg("請輸入 Email 與密碼。", "error");
 
+        var errors = [];
+        if (!email) errors.push({ id: "loginEmailErr", text: "請輸入 Email。" });
+        else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.push({ id: "loginEmailErr", text: "Email 格式不正確，學生請輸入「學號@o365.au.edu.tw」。" });
+        if (!password) errors.push({ id: "loginPasswordErr", text: "請輸入密碼。" });
+        if (!applyErrors(errors)) return;
+
+        showMsg("", "");
         $("loginBtn").disabled = true;
         var res = await sb.auth.signInWithPassword({ email: email, password: password });
         $("loginBtn").disabled = false;
 
         if (res.error) return showMsg(authError(res.error), "error");
-        location.replace("index.html");
+        location.replace(dest);
       });
 
-      // 註冊（前端先驗證；資料庫端還會再強制驗證一次）
+      // ===== 註冊（前端先驗證；資料庫端還會再強制驗證一次）=====
       $("registerForm").addEventListener("submit", async function (e) {
         e.preventDefault();
         var sid = $("regSid").value.trim().toLowerCase();
@@ -155,13 +296,20 @@
         var password = $("regPassword").value;
         var password2 = $("regPassword2").value;
 
-        if (!sid) return showMsg("請輸入學號。", "error");
-        if (!SID_RE.test(sid)) return showMsg("學號只能包含英文字母與數字。", "error");
-        if (!EMAIL_RE.test(email)) return showMsg("請使用學校信箱，格式為「學號@o365.au.edu.tw」。", "error");
-        if (email.split("@")[0] !== sid) return showMsg("學號與學校信箱不一致，請重新確認。", "error");
-        if (password.length < 8) return showMsg("密碼至少需要 8 個字元。", "error");
-        if (password !== password2) return showMsg("兩次輸入的密碼不一致。", "error");
+        var errors = [];
+        if (!sid) errors.push({ id: "regSidErr", text: "請輸入學號。" });
+        else if (!SID_RE.test(sid)) errors.push({ id: "regSidErr", text: "學號只能包含英文字母與數字。" });
 
+        if (!email) errors.push({ id: "regEmailErr", text: "請輸入學校信箱。" });
+        else if (!EMAIL_RE.test(email)) errors.push({ id: "regEmailErr", text: "請使用學校信箱，格式為「學號@o365.au.edu.tw」。" });
+        else if (sid && email.split("@")[0] !== sid) errors.push({ id: "regEmailErr", text: "學校信箱需與上方填寫的學號相同。" });
+
+        if (password.length < 8) errors.push({ id: "regPasswordErr", text: "密碼至少需要 8 個字元。" });
+        if (!password2) errors.push({ id: "regPassword2Err", text: "請再輸入一次密碼。" });
+        else if (password !== password2) errors.push({ id: "regPassword2Err", text: "兩次輸入的密碼不一致。" });
+        if (!applyErrors(errors)) return;
+
+        showMsg("", "");
         $("registerBtn").disabled = true;
         var res = await sb.auth.signUp({
           email: email,
@@ -176,10 +324,12 @@
         if (res.error) return showMsg(authError(res.error), "error");
 
         if (res.data && res.data.session) {
-          location.replace("index.html");
+          location.replace(dest);
           return;
         }
         $("registerForm").reset();
+        emailAuto = true;
+        updatePwLive();
         showMsg("驗證信已寄到 " + email + "，請到學校信箱點擊連結完成註冊後再登入。", "ok");
       });
     })();
